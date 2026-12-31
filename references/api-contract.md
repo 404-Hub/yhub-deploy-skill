@@ -532,7 +532,7 @@ For browser code, load the absolute `data.sdk.browser_url` returned by the agent
 
 ```html
 <script src="https://yhub.net/sdk/v1/yhub.js"></script>
-<script>
+<script type="module">
   const products = yhub.db.collection('products')
   const created = await products.create({ title: 'Demo' })
   const rows = await products.list({ limit: 20 })

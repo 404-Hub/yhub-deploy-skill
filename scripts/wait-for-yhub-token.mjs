@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 
+import { setTimeout as sleep } from 'node:timers/promises'
+
 const args = process.argv.slice(2)
 
 function usage() {
@@ -24,15 +26,15 @@ const intervalMs = Number(
 const timeoutMs = Number(
   args.find((arg) => arg.startsWith('--timeout='))?.split('=')[1] ?? 900000
 )
-const startedAt = Date.now()
+const controller = new AbortController()
+if (!(timeoutMs > 0)) controller.abort()
+const timer = setTimeout(() => controller.abort(), timeoutMs)
 
-function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms))
-}
-
-async function poll() {
-  while (Date.now() - startedAt < timeoutMs) {
+async function poll(signal) {
+  while (true) {
+    signal.throwIfAborted()
     const response = await fetch(pollUrl, {
+      signal,
       headers: {
         Accept: 'application/json',
       },
@@ -66,14 +68,20 @@ async function poll() {
     }
 
     console.error(`Waiting for user approval... status=${payload.status}`)
-    await sleep(intervalMs)
+    await sleep(intervalMs, undefined, { signal })
   }
-
-  console.error('Timed out waiting for user approval.')
-  process.exit(4)
 }
 
-poll().catch((error) => {
+try {
+  await poll(controller.signal)
+} catch (error) {
+  if (controller.signal.aborted) {
+    console.error('Timed out waiting for user approval.')
+    process.exit(4)
+  }
+
   console.error(error.message)
   process.exit(1)
-})
+} finally {
+  clearTimeout(timer)
+}

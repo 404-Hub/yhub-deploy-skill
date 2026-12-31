@@ -167,7 +167,7 @@ Use the SDK for generated-site browser code instead of hand-written `fetch` call
 
 ```html
 <script src="https://yhub.net/sdk/v1/yhub.js"></script>
-<script>
+<script type="module">
   const products = yhub.db.collection('products')
   const rows = await products.list({ limit: 20 })
 </script>
